@@ -1,0 +1,69 @@
+# Version control
+.git
+.gitignore
+.gitattributes
+.github
+
+# Local env / secrets
+.env
+.env.*.local
+.env.local
+auth.json
+
+# Dependencies (rebuilt in image)
+node_modules
+vendor
+
+# Build artifacts (rebuilt in image)
+public/build
+public/hot
+public/storage
+
+# Local databases & runtime data
+database/database.sqlite
+database/*.sqlite-journal
+storage/app/public/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/testing/*
+storage/framework/views/*
+storage/logs/*
+bootstrap/cache/*.php
+
+# Tests / dev tooling
+tests
+phpunit.xml
+.phpunit.cache
+.phpunit.result.cache
+
+# Editor / OS
+.claude
+.idea
+.vscode
+.fleet
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Docker / docs (not needed at runtime)
+Dockerfile
+.dockerignore
+docker-compose*.yml
+docs
+
+# Misc
+README.md
+CLAUDE.md
+.editorconfig
+.prettierignore
+.npmrc
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# NOTE: resources/ is deliberately NOT excluded, and neither is any subset of
+# it. resources/fonts/Satoshi-Variable.woff2 is imported by resources/css/app.css
+# and has to be present when the assets stage runs `npm run build`. Excluding it
+# would not break the build -- Vite would emit the CSS without the @font-face
+# source and the site would quietly render in a fallback sans instead.

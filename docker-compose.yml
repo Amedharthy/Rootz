@@ -1,0 +1,43 @@
+# Local smoke test for the production image.
+#
+# This file is NOT used by Coolify. Production builds the Dockerfile directly
+# and injects environment variables from the Coolify UI; nothing here is read
+# in production. Its only job is to let you run the real image on a workstation
+# before pushing -- see docs/docker-local.md.
+#
+# There is no database service on purpose: ROOTZ has no database (see
+# docs/deployment.md, "Running without a database").
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: rootz:local
+    ports:
+      - "8080:80"
+    environment:
+      APP_NAME: ROOTZ TECHNOLOGIES
+      APP_ENV: production
+      APP_DEBUG: "false"
+      # http:// on purpose -- there is no TLS in front of this container, and
+      # APP_URL is what drives URL::forceScheme, HSTS and
+      # upgrade-insecure-requests. Setting it to https:// here reproduces the
+      # blank-page failure described in docs/deployment.md.
+      APP_URL: http://localhost:8080
+      # Generate once with `php artisan key:generate --show` and export it, or
+      # put it in a .env file next to this compose file.
+      APP_KEY: ${APP_KEY:?set APP_KEY, e.g. export APP_KEY=$(php artisan key:generate --show)}
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      FEATURE_ADMIN_PANEL: "false"
+      DB_CONNECTION: sqlite
+      SESSION_DRIVER: cookie
+      SESSION_ENCRYPT: "true"
+      SESSION_SECURE_COOKIE: "false"
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      BROADCAST_CONNECTION: log
+      FILESYSTEM_DISK: local
+      MAIL_MAILER: log
+    restart: unless-stopped

@@ -2,11 +2,13 @@
 
 use App\Http\Middleware\EnsureAdminPanelIsEnabled;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SetSecurityHeaders;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            SetSecurityHeaders::class,
         ]);
 
         $middleware->alias([
@@ -38,6 +41,31 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(
             before: AuthenticatesRequests::class,
             prepend: EnsureAdminPanelIsEnabled::class,
+        );
+
+        /*
+         * In production the container sits behind Coolify's Traefik proxy, so
+         * REMOTE_ADDR is the proxy and the real client details arrive in
+         * X-Forwarded-* headers. Without this, every visitor looks like the
+         * proxy and Laravel cannot see the forwarded scheme at all.
+         *
+         * Trust only the private ranges the proxy actually sits on. Setting
+         * TRUSTED_PROXIES=* would let any client forge X-Forwarded-For and
+         * X-Forwarded-Host, which is a rate-limit bypass and a cache/redirect
+         * poisoning vector -- so leave the variable unset and keep this default
+         * unless the proxy's exact CIDR is known and narrower.
+         *
+         * Note that trusting the proxy is what makes $request->isSecure()
+         * unreliable here: Traefik sends X-Forwarded-Proto: https even on its
+         * plain-HTTP entrypoint. See AppServiceProvider::boot().
+         */
+        $middleware->trustProxies(
+            at: explode(',', (string) env('TRUSTED_PROXIES', '10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1')),
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_HOST
+                | Request::HEADER_X_FORWARDED_PORT
+                | Request::HEADER_X_FORWARDED_PROTO
+                | Request::HEADER_X_FORWARDED_AWS_ELB,
         );
     })
     ->withExceptions(function (Exceptions $exceptions) {
