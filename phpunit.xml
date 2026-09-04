@@ -24,6 +24,13 @@
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
+        <!--
+            The admin panel defaults to off. The auth, settings and dashboard
+            suites all need those routes to exist, so the flag is on for the
+            suite as a whole; AdminPanelAccessTest turns it back off per-test
+            to cover the disabled path.
+        -->
+        <env name="FEATURE_ADMIN_PANEL" value="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

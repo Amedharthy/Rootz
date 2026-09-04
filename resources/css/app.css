@@ -6,9 +6,23 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+  Satoshi is the ROOTZ brand typeface (brand guidelines, section 04).
+  Self-hosted per the ITF Free Font License, which explicitly permits and
+  recommends self-hosting -- but forbids subsetting, so the variable file
+  ships whole. One 41.6 KB file covers the full 300-900 range, which is less
+  than half the weight of the four static cuts it replaces.
+*/
+@font-face {
+    font-family: 'Satoshi';
+    src: url('../fonts/Satoshi-Variable.woff2') format('woff2-variations');
+    font-weight: 300 900;
+    font-style: normal;
+    font-display: swap;
+}
+
 @theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Satoshi', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -154,5 +168,80 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+/*
+  ---------------------------------------------------------------------------
+  ROOTZ brand tokens
+  ---------------------------------------------------------------------------
+  Source of truth: ROOTZ_Brand_Guidelines_2026.pdf (section 03) and the
+  original identity file ROOTZ.pdf. The brand is deliberately a TWO-COLOUR
+  system -- Tech Green and Forest Green. Everything else below is either a
+  neutral carrying structure (backgrounds, body copy, rules) or a functional
+  colour with no brand meaning. Do not add further hues here: guidelines p.8
+  explicitly prohibits recolouring the identity.
+
+  Contrast note: Tech Green on a light ground is ~1.5:1 and is NEVER used for
+  text there. It is a fill colour behind Forest Green text (8.4:1), and a text
+  colour on Forest Green (8.4:1) -- matching the guidelines' own usage, which
+  pairs "translucent Forest Green panels [with] Tech Green highlights".
+*/
+@theme {
+    /* Brand -- do not recolour */
+    --color-forest: #1c2521;
+    --color-tech: #c4d235;
+
+    /* Neutrals */
+    --color-bone: #f7f5f0;
+    --color-ink: #2b2b28;
+    --color-stone: #5a5a54;
+    --color-stone-dim: #6f6b60;
+    --color-line: #e9e5db;
+    --color-field: #fbfaf7;
+
+    /* Functional -- the brand defines no error colour */
+    --color-alert: #b0521c;
+
+    --animate-marquee: rz-marquee 30s linear infinite;
+    --animate-seal: rz-seal 22s linear infinite;
+    --animate-blip: rz-blip 1.8s ease-in-out infinite;
+
+    @keyframes rz-marquee {
+        from {
+            transform: translateX(0);
+        }
+        to {
+            transform: translateX(-50%);
+        }
+    }
+    @keyframes rz-seal {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+    @keyframes rz-blip {
+        0%,
+        100% {
+            opacity: 1;
+            transform: scale(1);
+        }
+        50% {
+            opacity: 0.4;
+            transform: scale(0.75);
+        }
+    }
+}
+
+/*
+  The marquee, the rotating seal and the pulsing status dot are all decorative.
+  Honour a reduced-motion preference by stopping them outright rather than
+  slowing them down -- none of them convey information by moving.
+*/
+@media (prefers-reduced-motion: reduce) {
+    .animate-marquee,
+    .animate-seal,
+    .animate-blip {
+        animation: none !important;
     }
 }

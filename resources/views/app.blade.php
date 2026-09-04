@@ -6,10 +6,16 @@
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />
-
-        @routes
+        {{--
+            Ziggy serialises every named route into the page so JavaScript can
+            call route(). The admin routes are gated by a feature flag, and
+            listing their names in the public HTML would hand a prober the map
+            of what to try -- so the whole payload is withheld when the panel
+            is off. The landing page uses plain hrefs and never calls route().
+        --}}
+        @if (config('features.admin_panel'))
+            @routes
+        @endif
         @viteReactRefresh
         @vite(['resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         @inertiaHead
