@@ -34,6 +34,7 @@ export const landingContent: LandingContent = {
         headingAccent: 'peak.',
         body: 'Sensor-run farms inside the city they feed. Every head of lettuce carries the record of exactly how it grew.',
         sealText: '100% TRACEABLE PRODUCE · ',
+        imageAlt: 'Tiered hydroponic growing channels running the length of a ROOTZ greenhouse',
     },
 
     // TODO: replace with real partners, and only with their permission.
@@ -88,7 +89,7 @@ export const landingContent: LandingContent = {
             'Field agriculture spends 250 litres of water and two weeks of trucking on a single head of lettuce. Ours grows twenty minutes from the kitchen that serves it, on 2% of the water, under conditions we can prove.',
             'ROOTZ runs controlled-environment farms where every batch is monitored minute-by-minute, diagnosed by our crop-health models, and delivered with its full environmental record attached.',
         ],
-        imageAlt: 'Sensor probe in a nutrient film technique channel',
+        imageAlt: 'A just-pulled head of lettuce held above its growing channel, roots still intact',
     },
 
     contact: {

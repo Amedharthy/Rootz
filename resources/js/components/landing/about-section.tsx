@@ -1,4 +1,3 @@
-import { RootzMark } from '@/components/landing/brand-mark';
 import { type LandingContent } from '@/types/landing';
 
 export default function AboutSection({ about }: { about: LandingContent['about'] }) {
@@ -11,22 +10,21 @@ export default function AboutSection({ about }: { about: LandingContent['about']
 
             <div className="mt-14 grid items-center gap-7 md:grid-cols-2">
                 {/*
-                    Placeholder for the sensor photograph, matching the hero's
-                    treatment. Replace the whole div with an <img> carrying
-                    `about.imageAlt` once the photography exists.
+                    Nothing is set over this one, so it runs at full strength --
+                    only the Forest frame ties it back to the hero panel.
                 */}
-                <div
-                    role="img"
-                    aria-label={`Placeholder: ${about.imageAlt}`}
-                    className="bg-forest flex h-[340px] items-center justify-center overflow-hidden rounded-[20px]"
-                    style={{
-                        background:
-                            'radial-gradient(110% 80% at 25% 10%, #2b3a32 0%, transparent 60%),' +
-                            'radial-gradient(80% 60% at 90% 100%, rgba(196,210,53,.14) 0%, transparent 55%),' +
-                            'var(--color-forest)',
-                    }}
-                >
-                    <RootzMark className="text-tech/25 h-24 w-auto" />
+                <div className="bg-forest h-[340px] overflow-hidden rounded-[20px]">
+                    <img
+                        src="/images/about-lettuce-harvest-1200.webp"
+                        srcSet="/images/about-lettuce-harvest-800.webp 800w, /images/about-lettuce-harvest-1200.webp 1200w"
+                        sizes="(min-width: 768px) 46vw, 100vw"
+                        alt={about.imageAlt}
+                        width={1200}
+                        height={800}
+                        loading="lazy"
+                        decoding="async"
+                        className="size-full object-cover object-[50%_42%]"
+                    />
                 </div>
 
                 <div className="max-w-[480px]">

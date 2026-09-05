@@ -51,6 +51,7 @@ export interface LandingContent {
         body: string;
         /** Repeated around the rotating seal, so it should end with a separator. */
         sealText: string;
+        imageAlt: string;
     };
     partnersHeading: string;
     /** Empty hides the marquee entirely. */
