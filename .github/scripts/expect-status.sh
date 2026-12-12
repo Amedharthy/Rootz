@@ -7,7 +7,7 @@ base="$1"
 shift
 
 for _ in $(seq 60); do
-    curl -s -o /dev/null "$base/up" && break
+    curl -sf -o /dev/null "$base/up" && break
     sleep 1
 done
 

@@ -123,7 +123,7 @@ jobs:
             /up=200 /=200 /farm=401 /client=401 /batch/RZ-26-0142=200 /batch/RZ-26-9999=404
           .github/scripts/expect-status.sh http://guest:ci-only@localhost:8081 \
             /farm=200 /client=200 /farm/batches/RZ-26-0142/qr.svg=200
-          docker exec demo supervisorctl status | tee /dev/stderr | grep -q 'scheduler.*RUNNING'
+          docker exec demo supervisorctl status | tee status.txt; grep -q 'scheduler.*RUNNING' status.txt
 
       - name: The landing page survives losing the database
         run: |
@@ -132,4 +132,4 @@ jobs:
 
       - name: Container logs
         if: always()
-        run: docker logs plain; docker logs demo
+        run: docker logs plain || true; docker logs demo || true
