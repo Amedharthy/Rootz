@@ -53,7 +53,16 @@ if [ -n "${APP_KEY:-}" ]; then
         wait_for_db
 
         echo "[entrypoint] running migrations..."
-        php artisan migrate --force --no-interaction || true
+        php artisan migrate --force --no-interaction \
+            || echo "[entrypoint] MIGRATIONS FAILED — continuing, but the demo may be broken" >&2
+
+        # First boot only; after that the nightly schedule keeps it fresh. The
+        # landing page needs no database, so failing here must not stop it.
+        if [ "${DEMO_ENABLED:-}" = "true" ] || [ "${DEMO_PUBLIC_BATCH:-}" = "true" ]; then
+            echo "[entrypoint] seeding demo data if empty..."
+            php artisan demo:reset --if-empty --no-interaction \
+                || echo "[entrypoint] DEMO SEED FAILED — continuing" >&2
+        fi
     else
         echo "[entrypoint] no database configured — skipping migrations"
     fi

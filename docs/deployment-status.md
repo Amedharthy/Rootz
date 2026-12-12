@@ -2,45 +2,49 @@
 
 Current state of the ROOTZ deployment, for picking up in a fresh session.
 Operational detail lives in [deployment.md](deployment.md) — this file is only
-"where things stand". **Last verified: 2026-09-05.**
+"where things stand". **Last updated: 2026-12-13.**
 
 ## Live
 
 | | |
 |---|---|
-| URL | <http://ol3iec55ue18xv0puv6opqkv.app.k-rnr.com> (temporary, Coolify wildcard) |
-| Target domain | `rootz.om` — **not yet live, see Remaining** |
+| URL | <https://rootz.om>, HTTPS with HSTS on |
 | Server | `5.223.60.213`, shared with KRNR, single Coolify node |
 | Coolify project | `ROOTZ` · `knegblgpewphbmktcbz2c7uk` |
 | Coolify app | `ol3iec55ue18xv0puv6opqkv` |
 | Deployed from | `Amedharthy/Rootz`, branch `main`, auto-deploy on push |
 
-First deploy succeeded on commit `a90ec0b`. Verified in a real browser: page
-renders, Satoshi loads, no console or CSP errors, `/up` 200, `/dashboard` and
-`/login` 404.
+## The event demo
 
-## Remaining
+Private farm dashboard and client portal, public QR batch page, and a working
+contact form. How to switch it on and off is in
+[deployment.md](deployment.md#the-event-demo).
 
-1. **DNS `A` record for `rootz.om` → `5.223.60.213`, no `AAAA`.** The only
-   thing on the critical path. `.om` goes through an OMNIC-accredited
-   registrar and is slower than a `.com`. Nothing else is blocked by it.
-2. **TLS cutover** once DNS resolves — the checklist in
-   [deployment.md](deployment.md#domain-and-tls). Do not reorder it.
-3. **Auto-deploy has not been exercised yet.** The toggle is on; no push to
-   `main` has happened since the app was created.
-4. **Docker is not installed on the dev workstation**, so the image has only
-   ever been built on the server. `docs/docker-local.md` has the smoke test.
+Merging the code changes only the landing page copy and the contact form. The
+demo stays at 404 until its variables are set.
+
+Before it can go live:
+
+1. **Postgres.** A running resource in the ROOTZ project with a database named
+   `rootz_demo`.
+2. **Demo, database and mail variables** in Coolify.
+3. **Mailbox password.** Until it is set, the contact form
+   tells visitors that sending failed.
+
+After it is live, check on real devices: the access log shows a visitor's IP
+rather than the proxy's, the printed `RZ-26-0142` code scans, and a contact
+message arrives.
 
 ## Things a fresh session needs to know
 
-- **No database.** Static landing page; a test asserts zero queries.
-  `DB_CONNECTION=sqlite` is declared but never connected to, and the entrypoint
-  skips migrations while `DB_HOST` is unset. `pdo_pgsql` ships in the image so
-  adding one later is an env change, not a rebuild.
+- **The landing page uses no database**; a test asserts zero queries. Only the
+  demo does. Keep `SESSION_DRIVER=cookie` and `CACHE_STORE=file`, or the landing
+  page starts depending on it. The entrypoint skips migrations while `DB_HOST`
+  is unset.
 - **`APP_URL` is load-bearing.** It drives `URL::forceScheme`, HSTS and CSP
-  `upgrade-insecure-requests`. It must stay `http://` until a real Let's
-  Encrypt certificate is serving, or the site renders blank while still
-  returning 200 to `curl`. Same for `SESSION_SECURE_COOKIE=false`.
+  `upgrade-insecure-requests`. It is `https://` now that a real
+  certificate is serving. If the certificate is ever lost, set it back to
+  `http://`, or the site renders blank while still returning 200 to `curl`.
 - **`FEATURE_ADMIN_PANEL=false`** keeps the dashboard and every auth route at
   404. Turning it on also re-adds `'unsafe-inline'` to `script-src`, because
   Ziggy's `@routes` is an inline script.
@@ -66,10 +70,9 @@ renders, Satoshi loads, no console or CSP errors, `/up` 200, `/dashboard` and
 
 ## Known gaps (deliberate, not bugs)
 
-- The contact form is a mock and **discards every submission** — the site is
-  publicly inviting enquiries into a void. Worth fixing first.
-- Contact details, partners and statistics are placeholders, `TODO`-marked in
-  `resources/js/data/landing-content.ts`.
-- Hero and About imagery are brand gradients pending photography.
+- The water figures, the contact mailbox and whether climate control is
+  automatic are unconfirmed, `TODO`-marked in
+  `resources/js/data/landing-content.ts`. No phone number is published.
 - Three pre-existing `tsc` errors in `resources/js/pages/auth/*`; CI does not
   typecheck.
+- `www.rootz.om` is not set up.

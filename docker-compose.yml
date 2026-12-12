@@ -5,8 +5,9 @@
 # in production. Its only job is to let you run the real image on a workstation
 # before pushing -- see docs/docker-local.md.
 #
-# There is no database service on purpose: ROOTZ has no database (see
-# docs/deployment.md, "Running without a database").
+# There is no database service on purpose: only the event demo uses one, and the
+# landing page must work without it (see docs/deployment.md). CI boots the same
+# image with Postgres attached.
 
 services:
   app:

@@ -45,7 +45,12 @@ return [
             'encryption' => env('MAIL_ENCRYPTION', 'tls'),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
-            'timeout' => null,
+            // Seconds. Unset, a mail outage would tie up a PHP worker for a minute
+            // per submission of the contact form.
+            'timeout' => (int) env('MAIL_TIMEOUT', 10),
+            // STARTTLS is opportunistic by default: if a middlebox strips it,
+            // the password would cross the network in the clear.
+            'require_tls' => env('MAIL_ENCRYPTION') === 'tls',
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
@@ -112,5 +117,8 @@ return [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
+
+    // Where the landing page's contact form delivers.
+    'contact_to' => env('CONTACT_TO') ?: env('MAIL_FROM_ADDRESS'),
 
 ];

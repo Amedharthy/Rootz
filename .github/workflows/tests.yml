@@ -14,6 +14,23 @@ jobs:
   ci:
     runs-on: ubuntu-latest
 
+    services:
+      # Production runs the demo on Postgres. SQLite ignores row locks and is
+      # loose about types, so passing there proves little.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: rootz
+          POSTGRES_PASSWORD: rootz
+          POSTGRES_DB: rootz_test_demo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rootz"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,3 +68,68 @@ jobs:
 
       - name: Tests
         run: ./vendor/bin/phpunit
+
+      - name: Tests (Postgres)
+        run: ./vendor/bin/phpunit
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: rootz_test_demo
+          DB_USERNAME: rootz
+          DB_PASSWORD: rootz
+
+  # Builds and boots the production image. Docker is not installed on the dev
+  # machine, so without this the first place it ever runs is production.
+  image:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build
+        run: docker build -t rootz:ci .
+
+      - name: Without a database, only the landing page answers
+        run: |
+          docker run -d --name plain -p 8080:80 \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" \
+            -e APP_ENV=production -e APP_URL=http://localhost:8080 \
+            -e LOG_CHANNEL=stderr -e DB_CONNECTION=sqlite \
+            -e SESSION_DRIVER=cookie -e CACHE_STORE=file -e QUEUE_CONNECTION=sync \
+            rootz:ci
+          .github/scripts/expect-status.sh http://localhost:8080 \
+            /up=200 /=200 /farm=404 /client=404 /batch/RZ-26-0142=404
+          docker exec plain supervisorctl status
+
+      - name: With the demo on
+        run: |
+          docker network create demo
+          docker run -d --name db --network demo \
+            -e POSTGRES_USER=rootz -e POSTGRES_PASSWORD=rootz -e POSTGRES_DB=rootz_demo \
+            postgres:17-alpine
+          docker run -d --name demo --network demo -p 8081:80 \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" \
+            -e APP_ENV=production -e APP_URL=http://localhost:8081 \
+            -e LOG_CHANNEL=stderr \
+            -e SESSION_DRIVER=cookie -e CACHE_STORE=file -e QUEUE_CONNECTION=sync \
+            -e DB_CONNECTION=pgsql -e DB_HOST=db -e DB_PORT=5432 \
+            -e DB_DATABASE=rootz_demo -e DB_USERNAME=rootz -e DB_PASSWORD=rootz \
+            -e DEMO_ENABLED=true -e DEMO_USERNAME=guest -e DEMO_PASSWORD=ci-only \
+            -e DEMO_PUBLIC_BATCH=true \
+            rootz:ci
+          .github/scripts/expect-status.sh http://localhost:8081 \
+            /up=200 /=200 /farm=401 /client=401 /batch/RZ-26-0142=200 /batch/RZ-26-9999=404
+          .github/scripts/expect-status.sh http://guest:ci-only@localhost:8081 \
+            /farm=200 /client=200 /farm/batches/RZ-26-0142/qr.svg=200
+          docker exec demo supervisorctl status | tee status.txt; grep -q 'scheduler.*RUNNING' status.txt
+
+      - name: The landing page survives losing the database
+        run: |
+          docker stop db
+          .github/scripts/expect-status.sh http://localhost:8081 /=200
+
+      - name: Container logs
+        if: always()
+        run: docker logs plain || true; docker logs demo || true

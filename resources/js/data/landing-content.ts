@@ -25,14 +25,14 @@ export const landingContent: LandingContent = {
     meta: {
         title: 'Smart hydroponic farming',
         description:
-            'ROOTZ TECHNOLOGIES grows lettuce in controlled-environment farms, run by sensors and tuned by data. Every batch carries the record of exactly how it grew.',
+            'ROOTZ TECHNOLOGIES grows lettuce in a controlled-environment pilot farm, monitored by sensors and tuned by data. Every batch carries the record of exactly how it grew.',
     },
 
     hero: {
         eyebrow: 'SMART HYDROPONIC FARMING',
         headingLead: 'Grown in data. Harvested at',
         headingAccent: 'peak.',
-        body: 'Sensor-run farms inside the city they feed. Every head of lettuce carries the record of exactly how it grew.',
+        body: 'A sensor-monitored farm inside the city it feeds. Every head of lettuce carries the record of exactly how it grew.',
         sealText: '100% TRACEABLE PRODUCE · ',
         imageAlt: 'Tiered hydroponic growing channels running the length of a ROOTZ greenhouse',
     },
@@ -49,19 +49,20 @@ export const landingContent: LandingContent = {
             {
                 number: '01',
                 title: 'Sense',
-                body: 'Probes in every channel read EC, pH, temperature and light — once a minute, around the clock.',
+                body: 'Probes in every channel read EC, pH, temperature and humidity around the clock.',
                 icon: 'sense',
             },
             {
                 number: '02',
                 title: 'Analyze',
-                body: 'Models watch every reading and flag drift hours before it would touch the crop.',
+                body: 'Threshold alerts flag any reading that drifts out of range, so it can be fixed before it touches the crop.',
                 icon: 'analyze',
             },
+            // TODO: confirm with the client whether any dosing or climate control is automatic today.
             {
                 number: '03',
                 title: 'Grow',
-                body: 'Dosing, climate and light adjust automatically. Crops hit harvest weight in 45 days, every cycle.',
+                body: 'Operators adjust dosing and climate from live readings. The growing cycle is 45 days from seed to harvest.',
                 icon: 'grow',
             },
             {
@@ -75,7 +76,7 @@ export const landingContent: LandingContent = {
 
     // TODO: confirm every figure before publishing. Empty the array to hide the band.
     stats: [
-        { value: '12', label: 'CONTROLLED-ENVIRONMENT FARMS' },
+        { value: '1', label: 'PILOT FARM' },
         { value: '98%', label: 'LESS WATER THAN FIELD' },
         { value: '45', label: 'DAYS SEED TO HARVEST' },
         { value: '100%', label: 'TRACEABLE BATCHES' },
@@ -83,11 +84,12 @@ export const landingContent: LandingContent = {
 
     about: {
         eyebrow: 'ABOUT ROOTZ',
-        statement: 'We grow produce inside the city it feeds — hydroponic farms run by sensors, tuned by data, and open for anyone to inspect.',
-        // TODO: confirm the water figure and farm count against real operating data.
+        statement:
+            'We grow produce inside the city it feeds — hydroponic farming monitored by sensors, tuned by data, and open for anyone to inspect.',
+        // TODO: confirm the water figures against real operating data.
         body: [
             'Field agriculture spends 250 litres of water and two weeks of trucking on a single head of lettuce. Ours grows twenty minutes from the kitchen that serves it, on 2% of the water, under conditions we can prove.',
-            'ROOTZ runs controlled-environment farms where every batch is monitored minute-by-minute, diagnosed by our crop-health models, and delivered with its full environmental record attached.',
+            'ROOTZ runs a controlled-environment pilot farm where every batch is monitored around the clock and delivered with its full environmental record attached. Camera-based plant health checks are planned for the pilot.',
         ],
         imageAlt: 'A just-pulled head of lettuce held above its growing channel, roots still intact',
     },
@@ -96,11 +98,12 @@ export const landingContent: LandingContent = {
         eyebrow: 'CONTACT',
         heading: 'Talk to Rootz.',
         body: 'Sourcing for a kitchen, opening a farm partnership, or just curious how your salad grew — we answer everything.',
-        // TODO: replace all three with real, publishable details.
-        // Deliberately NOT using the founder's mobile from the business card:
-        // publishing a personal number invites spam and robocalls.
+        // TODO: confirm this mailbox is monitored.
         email: 'hello@rootz.om',
-        phone: '+968 0000 0000',
+        // TODO: add a business number. Empty hides the phone line. Deliberately NOT
+        // the founder's mobile from the business card: publishing a personal
+        // number invites spam and robocalls.
+        phone: '',
         address: 'Sultanate of Oman',
     },
 
@@ -108,16 +111,15 @@ export const landingContent: LandingContent = {
     // prototype labelled its sensor data as mock, and nothing here is wired to
     // a real telemetry feed.
     liveBatch: {
-        site: 'FARM 01',
+        site: 'PILOT FARM',
         status: 'CLIMATE OK',
-        batch: 'Batch #142 · Butterhead',
+        batch: 'RZ-26-0142 · Lollo Bionda',
         progressLabel: 'Day 22 / 45',
         progressNote: '49% to harvest',
         progressPercent: 49,
         readings: [
             { label: 'EC', value: '1.82', highlight: true },
             { label: 'PH', value: '6.08', highlight: true },
-            { label: 'HEALTH', value: '96', highlight: true },
             { label: 'AIR', value: '22.1', unit: '°C' },
             { label: 'WATER', value: '19.2', unit: '°C', highlight: true },
             { label: 'RH', value: '62', unit: '%' },

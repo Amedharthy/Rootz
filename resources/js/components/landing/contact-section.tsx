@@ -1,29 +1,14 @@
 import { type LandingContent } from '@/types/landing';
-import { type FormEvent, useId, useRef, useState } from 'react';
-
-/*
- * =============================================================================
- * THIS FORM DOES NOT SEND ANYTHING. IT IS A MOCK.
- * =============================================================================
- * Submitting shows a success state and discards the message. That is carried
- * over deliberately from the source prototype, but it means a real enquiry
- * from a real customer would vanish silently while they believe they have
- * reached you.
- *
- * Wire it up before this page is public. The work is small:
- *   1. POST to a `contact.store` route instead of calling `setSent(true)`.
- *   2. Move the rules below into a FormRequest so validation is enforced
- *      server-side too -- the checks here are a convenience, not a control.
- *   3. Swap `useState` for Inertia's `useForm`, which already tracks
- *      `processing`, `errors` and `wasSuccessful`.
- * =============================================================================
- */
+import { router, useForm } from '@inertiajs/react';
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 
 type Field = 'name' | 'email' | 'message';
 type Errors = Partial<Record<Field, string>>;
 
 const MIN_MESSAGE_LENGTH = 10;
+const SEND_FAILED = 'Your message could not be sent. Please try again, or email us directly.';
 
+/** Instant feedback only. App\Http\Requests\ContactRequest is what enforces these. */
 function validate(values: Record<Field, string>): Errors {
     const errors: Errors = {};
 
@@ -42,40 +27,65 @@ function validate(values: Record<Field, string>): Errors {
     return errors;
 }
 
-const EMPTY = { name: '', email: '', message: '' };
-
 const FIELD_CLASS =
     'w-full rounded-[10px] border border-[#d9d4c7] bg-field px-3.5 py-3.5 text-[15px] text-ink outline-forest placeholder:text-stone-dim/80';
 const LABEL_CLASS = 'mb-1.5 block text-[11px] font-medium tracking-[.16em] text-stone';
 
 export default function ContactSection({ contact }: { contact: LandingContent['contact'] }) {
     const fieldId = useId();
-    const [values, setValues] = useState<Record<Field, string>>(EMPTY);
-    const [errors, setErrors] = useState<Errors>({});
+    // `website` is a honeypot: hidden from people, irresistible to scripts.
+    const form = useForm({ name: '', email: '', message: '', website: '' });
     const [sent, setSent] = useState(false);
+    const [failure, setFailure] = useState<string | null>(null);
     const confirmationRef = useRef<HTMLDivElement>(null);
 
-    const update = (field: Field) => (event: { target: { value: string } }) => setValues((current) => ({ ...current, [field]: event.target.value }));
+    const values = form.data;
+    const errors: Errors = form.errors;
+
+    const update = (field: Field) => (event: { target: { value: string } }) => form.setData(field, event.target.value);
+
+    // Move focus to the confirmation so screen reader users are told the form
+    // succeeded rather than being left on a button that vanished.
+    useEffect(() => {
+        if (sent) {
+            confirmationRef.current?.focus();
+        }
+    }, [sent]);
 
     function handleSubmit(event: FormEvent) {
         event.preventDefault();
+        setFailure(null);
+        form.clearErrors();
+
         const found = validate(values);
-        setErrors(found);
 
         if (Object.keys(found).length > 0) {
+            Object.entries(found).forEach(([field, message]) => form.setError(field as Field, message));
             return;
         }
 
-        setSent(true);
-        // Move focus to the confirmation so screen reader users are told the
-        // form succeeded rather than being left on a button that vanished.
-        window.setTimeout(() => confirmationRef.current?.focus(), 0);
-    }
+        // A dropped connection or an error page from the proxy never reaches
+        // onError. Catch both here, so the visitor's text stays on screen.
+        const fallBack = (failed: Event) => {
+            failed.preventDefault();
+            setFailure(SEND_FAILED);
+        };
+        const stopListening = [router.on('invalid', fallBack), router.on('exception', fallBack)];
 
-    function reset() {
-        setValues(EMPTY);
-        setErrors({});
-        setSent(false);
+        form.post('/contact', {
+            preserveScroll: true,
+            preserveState: true,
+            // Only reached once the mail server has accepted the message.
+            onSuccess: () => {
+                form.reset();
+                setSent(true);
+            },
+            onError: (serverErrors) => {
+                const general = serverErrors as Record<string, string>;
+                setFailure(general.contact ?? general.expired ?? null);
+            },
+            onFinish: () => stopListening.forEach((stop) => stop()),
+        });
     }
 
     function describedBy(field: Field) {
@@ -111,10 +121,14 @@ export default function ContactSection({ contact }: { contact: LandingContent['c
                             {contact.email}
                         </a>
                         <br />
-                        <a href={`tel:${contact.phone.replace(/\s/g, '')}`} className="hover:text-tech">
-                            {contact.phone}
-                        </a>
-                        <br />
+                        {contact.phone && (
+                            <>
+                                <a href={`tel:${contact.phone.replace(/\s/g, '')}`} className="hover:text-tech">
+                                    {contact.phone}
+                                </a>
+                                <br />
+                            </>
+                        )}
                         {contact.address}
                     </address>
                 </div>
@@ -133,7 +147,7 @@ export default function ContactSection({ contact }: { contact: LandingContent['c
                         <p className="text-stone max-w-[300px] text-[14.5px] leading-[1.6]">Thanks — we&rsquo;ll reply within one business day.</p>
                         <button
                             type="button"
-                            onClick={reset}
+                            onClick={() => setSent(false)}
                             className="text-ink hover:border-forest hover:text-forest mt-1.5 rounded-full border border-[#d9d4c7] px-5.5 py-2.5 text-[13.5px] font-semibold"
                         >
                             Send another
@@ -153,7 +167,7 @@ export default function ContactSection({ contact }: { contact: LandingContent['c
                                 onChange={update('name')}
                                 aria-invalid={Boolean(errors.name)}
                                 aria-describedby={describedBy('name')}
-                                placeholder="Ada Reyes"
+                                placeholder="Your name"
                                 className={FIELD_CLASS}
                             />
                             {fieldError('name')}
@@ -172,7 +186,7 @@ export default function ContactSection({ contact }: { contact: LandingContent['c
                                 onChange={update('email')}
                                 aria-invalid={Boolean(errors.email)}
                                 aria-describedby={describedBy('email')}
-                                placeholder="ada@restaurant.com"
+                                placeholder="you@example.com"
                                 className={FIELD_CLASS}
                             />
                             {fieldError('email')}
@@ -196,8 +210,33 @@ export default function ContactSection({ contact }: { contact: LandingContent['c
                             {fieldError('message')}
                         </div>
 
-                        <button type="submit" className="bg-tech text-forest rounded-full px-4 py-3.5 text-[15px] font-semibold hover:bg-[#cfdd52]">
-                            Send message
+                        <div aria-hidden className="absolute -left-[9999px]">
+                            <label htmlFor={`${fieldId}-website`}>Leave this empty</label>
+                            <input
+                                id={`${fieldId}-website`}
+                                name="website"
+                                tabIndex={-1}
+                                autoComplete="off"
+                                value={values.website}
+                                onChange={(event) => form.setData('website', event.target.value)}
+                            />
+                        </div>
+
+                        {failure && (
+                            <p role="alert" className="text-alert text-[14.5px]">
+                                {failure}{' '}
+                                <a href={`mailto:${contact.email}`} className="underline underline-offset-2">
+                                    {contact.email}
+                                </a>
+                            </p>
+                        )}
+
+                        <button
+                            type="submit"
+                            disabled={form.processing}
+                            className="bg-tech text-forest rounded-full px-4 py-3.5 text-[15px] font-semibold hover:bg-[#cfdd52] disabled:opacity-60"
+                        >
+                            {form.processing ? 'Sending…' : 'Send message'}
                         </button>
                     </form>
                 )}
