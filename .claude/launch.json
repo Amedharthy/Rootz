@@ -4,8 +4,25 @@
         {
             "name": "rootz",
             "runtimeExecutable": "php",
-            "runtimeArgs": ["artisan", "serve", "--port=8123"],
+            "runtimeArgs": [
+                "artisan",
+                "serve",
+                "--port=8123"
+            ],
             "port": 8123
+        },
+        {
+            "name": "rootz-demo",
+            "runtimeExecutable": "php",
+            "runtimeArgs": [
+                "artisan",
+                "serve",
+                "--port=8124"
+            ],
+            "port": 8124,
+            "env": {
+                "APP_ENV": "demo"
+            }
         }
     ]
 }

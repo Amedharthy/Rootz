@@ -8,6 +8,8 @@ use Inertia\Inertia;
 Route::get('/', LandingController::class)->name('home');
 Route::post('/contact', ContactController::class);
 
+require __DIR__.'/demo.php';
+
 /*
  * Everything below is the admin surface. It is gated by the
  * `features.admin_panel` flag, which defaults to off -- see config/features.php.

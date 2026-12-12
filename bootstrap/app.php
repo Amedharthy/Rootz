@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\EnsureAdminPanelIsEnabled;
+use App\Http\Middleware\EnsureDemoAccess;
+use App\Http\Middleware\EnsurePublicBatchesAreEnabled;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetSecurityHeaders;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -9,6 +11,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -25,6 +28,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin-panel' => EnsureAdminPanelIsEnabled::class,
+            'demo.access' => EnsureDemoAccess::class,
+            'demo.public' => EnsurePublicBatchesAreEnabled::class,
         ]);
 
         /*
@@ -69,5 +74,25 @@ return Application::configure(basePath: dirname(__DIR__))
         );
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        /*
+         * Sessions live in a cookie, and Laravel flashes the submitted input
+         * back on a validation error. A long message would push that cookie
+         * past the 4 KB browsers accept, and the browser would drop it along
+         * with the errors. Inertia keeps form state client-side, so nothing
+         * needs these flashed.
+         */
+        $exceptions->dontFlash(['message', 'notes', 'allocations', 'items']);
+
+        /*
+         * A page left open past the session lifetime fails its CSRF check.
+         * Send the visitor back with a fresh token and their text intact,
+         * instead of showing Laravel's "Page Expired" inside a modal.
+         */
+        $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
+            if ($response->getStatusCode() === 419 && $request->header('X-Inertia')) {
+                return back(303, fallback: '/')->withErrors(['expired' => 'This page had been open too long. Please try again.']);
+            }
+
+            return $response;
+        });
     })->create();

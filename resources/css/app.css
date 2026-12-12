@@ -202,6 +202,11 @@
 
     /* Functional -- the brand defines no error colour */
     --color-alert: #b0521c;
+    /* The same warning on a Forest ground, where --color-alert is too dark to read. */
+    --color-amber: #e0a63c;
+
+    /* Forest, one step down. Sidebar and inset panels on the demo dashboards. */
+    --color-forest-deep: #141b18;
 
     --animate-marquee: rz-marquee 30s linear infinite;
     --animate-seal: rz-seal 22s linear infinite;
