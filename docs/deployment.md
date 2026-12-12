@@ -1,7 +1,7 @@
 # Deploying ROOTZ to Coolify
 
 ROOTZ deploys to a Coolify node as a single Docker container built from the
-`Dockerfile` in this repo. There is no database and no CI deploy job: Coolify
+`Dockerfile` in this repo. There is no CI deploy job: Coolify
 watches `main` and rebuilds on every push.
 
 The sister project KRNR runs the same starter kit on the same server, and most
@@ -21,8 +21,8 @@ real outage.
 | `docker/nginx/default.conf` | Site config — Laravel front controller, asset caching, PHP-FPM passthrough |
 | `docker/php/php.ini` | Production PHP — opcache + JIT, sane limits, errors to stderr |
 | `docker/php/php-fpm.conf` | PHP-FPM pool — Unix socket, dynamic process manager |
-| `docker/supervisord.conf` | Supervises nginx and php-fpm, both logging to stdout/stderr |
-| `docker/entrypoint.sh` | Builds caches (and migrations, if a database is ever attached), then execs supervisord |
+| `docker/supervisord.conf` | Supervises nginx, php-fpm and the scheduler, all logging to stdout/stderr |
+| `docker/entrypoint.sh` | Builds caches (and migrations plus the first demo seed, if a database is attached), then execs supervisord |
 | `docker-compose.yml` | Local smoke test only — never used by Coolify |
 | `.env.production.example` | Template of every environment variable Coolify needs |
 
@@ -54,57 +54,94 @@ Lint and tests are the existing workflows in `.github/workflows/`. They are
 
 Traefik terminates TLS and forwards plain HTTP to the container on port 80.
 Inside the container, supervisord runs nginx and php-fpm; nginx talks to
-php-fpm over a Unix socket. There is no second container.
+php-fpm over a Unix socket. A third process runs the Laravel scheduler for the
+event demo. While the demo is on, its Postgres resource is a second container.
 
 ---
 
 ## Running without a database
 
-ROOTZ has none, on purpose:
+The public site needs none, on purpose:
 
 - The landing page is static copy. `tests/Feature/LandingPageTest.php` asserts
-  it issues **zero** database queries, so that stays true by accident-proofing
-  rather than by convention.
-- The contact form is client-side only; there is no POST route to persist to.
+  it issues **zero** database queries.
+- The contact form emails each message through Zoho and stores nothing. If
+  sending fails, the visitor is told so and given the address to write to.
 - The dashboard, account settings and every auth route are gated behind
   `features.admin_panel`, which defaults to false. See `config/features.php`.
 
-So the production environment is:
+Only the [event demo](#the-event-demo) uses a database. To keep the landing page
+independent of it, **these never change, whatever else is switched on**:
 
 ```
-DB_CONNECTION=sqlite
 SESSION_DRIVER=cookie
 CACHE_STORE=file
 QUEUE_CONNECTION=sync
 ```
 
-`DB_CONNECTION` is declared only because Laravel insists on a default driver;
-nothing ever opens a connection, and `docker/entrypoint.sh` skips migrations
-while `DB_HOST` is unset. No Postgres resource, no migrations, no persistent
-volume, no backups to forget about.
+Moving sessions or cache into the database would take the landing page down
+with it. With `DB_HOST` empty, `docker/entrypoint.sh` skips migrations and
+nothing opens a connection.
 
-**Consequence worth knowing:** `CACHE_STORE=file` writes into
-`storage/framework/cache` *inside the container*, so the cache is per-container
-and resets on every redeploy. For a static page that is the desired behaviour,
-not a limitation.
-
-The image still ships `pdo_pgsql` and `pgsql`. That is deliberate: turning the
-admin panel on later is an environment change, not a rebuild.
+`CACHE_STORE=file` lives inside the container, so it resets on every redeploy.
+That also resets rate-limit counters, which is harmless.
 
 ### Turning the admin panel on later
 
-1. Add a Postgres resource in the Coolify `Rootz` project.
+1. Attach a Postgres database of its own. Do not reuse the demo's: it is wiped
+   every night.
 2. Set `DB_CONNECTION=pgsql` plus `DB_HOST`, `DB_PORT`, `DB_DATABASE`,
    `DB_USERNAME`, `DB_PASSWORD`.
-3. Flip `SESSION_DRIVER` and `CACHE_STORE` to `database`.
-4. Set `FEATURE_ADMIN_PANEL=true`.
-5. Redeploy. `DB_HOST` being set is what re-enables migrations in the
-   entrypoint.
+3. Set `FEATURE_ADMIN_PANEL=true`.
+4. Redeploy.
 
 Note that enabling the panel also re-enables `'unsafe-inline'` in the
 `script-src` CSP directive, because Ziggy's `@routes` block is an inline
 script. That is handled automatically in
 `app/Http/Middleware/SetSecurityHeaders.php`.
+
+---
+
+## The event demo
+
+| Path | Who can open it | Switch |
+|---|---|---|
+| `/farm`, `/client` | Anyone with the shared login (HTTP Basic Auth) | `DEMO_ENABLED` |
+| `/batch/{code}` | Anyone; this is what the QR codes open | `DEMO_PUBLIC_BATCH` |
+
+### Turning it on
+
+1. Create a Postgres resource in the Coolify **ROOTZ** project with the database
+   name `rootz_demo`, not publicly exposed. The reset refuses to run on any
+   database whose name does not end in `_demo`. Never use KRNR's Postgres.
+2. Add the database, demo and mail variables from `.env.production.example`,
+   all runtime only. Type passwords into Coolify and nowhere else.
+3. Redeploy, then read the deploy log. `MIGRATIONS FAILED` or `DEMO SEED FAILED`
+   does not stop the container, so the log is the only place it shows.
+
+### Turning it off
+
+Set `DEMO_ENABLED=false` and redeploy: both private pages return 404. Or set
+`DEMO_EXPIRES_AT` in advance (`2026-12-20` means through the end of that day,
+Muscat time; an unreadable value closes the demo). Leave `DEMO_PUBLIC_BATCH` on
+for as long as printed QR codes are in use, because they need the database too.
+
+### Running it
+
+In **Application → Terminal**:
+
+```bash
+php artisan demo:access-log            # who signed in: time, IP, device
+php artisan demo:access-log --failed   # failed sign-ins only
+php artisan demo:reset                 # back to the starting data, under a second
+```
+
+The reset also runs every night at 00:05 Muscat time, which keeps
+`RZ-26-0142` on day 22 of 45. Anything created during the day is wiped. Access
+log entries outlive the reset and are pruned after 90 days.
+
+To change the password, edit `DEMO_PASSWORD` in Coolify and redeploy. Everyone
+signed in is asked again.
 
 ---
 
@@ -216,8 +253,8 @@ Paste `.env.production.example` and fill it in. The minimum:
 | `SESSION_SECURE_COOKIE` | **`false`** — must stay false until TLS works |
 | `CACHE_STORE` | `file` |
 | `QUEUE_CONNECTION` | `sync` |
-| `DB_CONNECTION` | `sqlite` |
-| `MAIL_MAILER` | `log` |
+| `DB_CONNECTION` | `sqlite`, or `pgsql` for [the event demo](#the-event-demo) |
+| `MAIL_MAILER` | `smtp`, with the other `MAIL_*` values; with `log` the contact form reports failure |
 | `TRUSTED_PROXIES` | leave **unset** |
 | `VITE_APP_NAME` | `${APP_NAME}` |
 

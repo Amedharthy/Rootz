@@ -64,7 +64,8 @@ never be empty.
   and `APP_URL` drives `URL::forceScheme`, HSTS and `upgrade-insecure-requests`.
   Setting it to `https://` here reproduces the blank-page failure rather than
   testing anything useful.
-- There is no database service. See "Running without a database" in
+- There is no database service, so `/farm` and `/client` return 404. CI boots the
+  image both with and without Postgres. See "Running without a database" in
   `deployment.md`.
 - `APP_DEBUG=false` means a fatal error renders a bare 500 page. To see the
   actual exception while debugging, add `-e APP_DEBUG=true`, and check the
