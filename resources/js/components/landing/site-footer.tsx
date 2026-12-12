@@ -50,9 +50,11 @@ export default function SiteFooter({ footer, contact }: SiteFooterProps) {
                             <a href={`mailto:${contact.email}`} className="hover:text-tech text-[#e8e5dc]">
                                 {contact.email}
                             </a>
-                            <a href={`tel:${contact.phone.replace(/\s/g, '')}`} className="hover:text-tech text-[#e8e5dc]">
-                                {contact.phone}
-                            </a>
+                            {contact.phone && (
+                                <a href={`tel:${contact.phone.replace(/\s/g, '')}`} className="hover:text-tech text-[#e8e5dc]">
+                                    {contact.phone}
+                                </a>
+                            )}
                             <span>{contact.address}</span>
                         </address>
                     </div>

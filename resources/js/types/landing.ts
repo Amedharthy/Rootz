@@ -74,6 +74,7 @@ export interface LandingContent {
         heading: string;
         body: string;
         email: string;
+        /** Empty hides the phone line. */
         phone: string;
         address: string;
     };
